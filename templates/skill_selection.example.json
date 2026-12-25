@@ -1,0 +1,55 @@
+{
+  "schema": "manual-skill-selection/v2",
+  "selection_required": true,
+  "selected_by": "human_project_approver",
+  "selection_rule": "Orchestrator displays this list and the human chooses the skills loaded into each CLI role before a run.",
+  "roles": {
+    "orchestrator": {
+      "required_skills": [
+        {
+          "name": "offline-icm-harness",
+          "path": "<skill-root>/offline-icm-harness/SKILL.md",
+          "reason": "single-project state machine, write scopes, deterministic gates, and handoff"
+        },
+        {
+          "name": "multi-agent-orchestrator",
+          "path": "<skill-root>/multi-agent-orchestrator/SKILL.md",
+          "reason": "multi-agent routing, blind thin prompts, and single-task independent audit"
+        }
+      ]
+    },
+    "worker": {
+      "required_skills": [
+        {
+          "name": "offline-icm-harness",
+          "path": "<skill-root>/offline-icm-harness/SKILL.md",
+          "reason": "respect task write scopes and verify gates"
+        }
+      ],
+      "project_skills": [
+        {
+          "name": "<human-selected-project-skill>",
+          "path": "<human-selected-skill-path>",
+          "reason": "domain or artifact-specific authoring"
+        }
+      ]
+    },
+    "checker": {
+      "required_skills": [
+        {
+          "name": "offline-icm-harness",
+          "path": "<skill-root>/offline-icm-harness/SKILL.md",
+          "reason": "interpret verifier state and audit evidence rules"
+        }
+      ],
+      "project_skills": [
+        {
+          "name": "<human-selected-project-skill>",
+          "path": "<human-selected-skill-path>",
+          "reason": "read-only domain verification"
+        }
+      ],
+      "loading_rule": "Do not load browser, desktop-control, or write-oriented skills for the checker role."
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "schema": "project-model-selection/v2",
+  "project": "{{PROJECT_NAME}}",
+  "orchestration_mode": "{{ORCHESTRATION_MODE}}",
+  "adapter_pool": "contracts/model_adapter_pool.json",
+  "enabled_adapter_ids": [
+    "codex_primary",
+    "codebuddy_primary"
+  ],
+  "role_assignments": {
+    "worker": {
+      "adapter_id": "codebuddy_primary",
+      "transport": "direct_cli",
+      "launcher": "<resolved-worker-executable-or-empty-for-PATH>",
+      "model": "<approved-worker-model>",
+      "prompt_transport": "stdin",
+      "read_only": false
+    },
+    "checker": {
+      "adapter_id": "codex_primary",
+      "transport": "direct_cli",
+      "launcher": "<resolved-checker-executable-or-empty-for-PATH>",
+      "model": "<approved-checker-model>",
+      "prompt_transport": "stdin",
+      "read_only": true,
+      "agent_fs_capability": "readable",
+      "output_mode": "codex_jsonl_to_blockers"
+    }
+  },
+  "human_approver": "<approver-name>",
+  "approved_at": "<ISO-8601-UTC>",
+  "config_sha256": "<run: python -I _tools/probe_adapters.py --seal-selection contracts/model_selection_config.json>"
+}

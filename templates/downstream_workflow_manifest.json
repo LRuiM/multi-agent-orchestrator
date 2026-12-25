@@ -1,0 +1,181 @@
+{
+  "schema": "downstream-workflow-manifest/v2",
+  "project": "{{PROJECT_NAME}}",
+  "selected_mode": "{{ORCHESTRATION_MODE}}",
+  "required": [
+    "workflow_id",
+    "workflow_version",
+    "objective",
+    "roles",
+    "stages",
+    "state_model",
+    "review_policy",
+    "release_gate",
+    "handoff_policy",
+    "adapter_boundary",
+    "adapter_registry",
+    "routing_policy",
+    "selection_policy",
+    "adapter_probe"
+  ],
+  "adapter_registry": {
+    "path": "contracts/model_adapter_pool.json",
+    "required_candidate_fields": [
+      "adapter_id",
+      "client",
+      "model",
+      "host"
+    ],
+    "required_probe_fields": [
+      "adapter_id",
+      "probe_revision",
+      "exit_status",
+      "latency_ms",
+      "capability_summary",
+      "error_class",
+      "route_trace"
+    ]
+  },
+  "routing_policy": {
+    "execution_host": "antigravity",
+    "applies_to_modes": [
+      "option_a_agy_light_loop",
+      "option_b_agy_strong_audit"
+    ],
+    "call_graph": "agy-orchestrator -> exactly-one-direct-adapter",
+    "mode_c_override": {
+      "mode_id": "option_c_codex_pure_cli",
+      "label": "CODEX纯CLI",
+      "execution_host": "local_python_scheduler",
+      "call_graph": "python-scheduler -> exactly-one-direct-local-cli",
+      "includes_agy_in_pool": false,
+      "includes_agycli_in_pool": false
+    },
+    "forbidden_edges": [
+      [
+        "codex",
+        "agycli"
+      ],
+      [
+        "any-client",
+        "http-proxy-chain"
+      ]
+    ],
+    "violation_state": "halted"
+  },
+  "selection_policy": {
+    "decision_owner": "human_project_approver",
+    "selection_mode": "subset_of_registered_candidates",
+    "selection_digest_required": true,
+    "config_template": "contracts/model_selection_config.example.json"
+  },
+  "adapter_probe": {
+    "business_input_allowed": false,
+    "must_complete_before_business_stages": true,
+    "probe_script": "_tools/probe_adapters.py",
+    "mode_specific_launcher_modes": {
+      "option_a_agy_light_loop": "direct_child_process_from_agy",
+      "option_b_agy_strong_audit": "direct_child_process_from_agy",
+      "option_c_codex_pure_cli": "external_python_cli"
+    }
+  },
+  "stage_required_fields": [
+    "stage_id",
+    "inputs",
+    "outputs",
+    "write_scopes",
+    "verify_cmd",
+    "review_required",
+    "failure_state",
+    "handoff"
+  ],
+  "review_verdicts": [
+    "APPROVED:",
+    "CHANGES_REQUESTED (P0):",
+    "CHANGES_REQUESTED (P1):"
+  ],
+  "dual_track_contract": {
+    "enabled": true,
+    "markdown_doc": "contracts/downstream_workflow_contract.md",
+    "json_manifest": "contracts/downstream_workflow_manifest.json"
+  },
+  "orchestration_modes": [
+    {
+      "mode_id": "option_a_agy_light_loop",
+      "label": "AGY轻闭环",
+      "orchestrator": "agy",
+      "execution_host": "antigravity",
+      "call_graph": "agy-orchestrator -> exactly-one-direct-adapter",
+      "launcher_mode": "direct_child_process_from_agy",
+      "includes_agy_in_pool": true,
+      "includes_agycli_in_pool": false,
+      "summary": "宿主总控，最小单切片直连"
+    },
+    {
+      "mode_id": "option_b_agy_strong_audit",
+      "label": "AGY强审计",
+      "orchestrator": "agy",
+      "execution_host": "antigravity",
+      "call_graph": "agy-orchestrator -> exactly-one-direct-adapter",
+      "launcher_mode": "direct_child_process_from_agy",
+      "includes_agy_in_pool": true,
+      "includes_agycli_in_pool": false,
+      "summary": "宿主总控，多方背靠背盲稿与全契约治理"
+    },
+    {
+      "mode_id": "option_c_codex_pure_cli",
+      "label": "CODEX纯CLI",
+      "orchestrator": "local_python_scheduler",
+      "execution_host": "local_python_scheduler",
+      "call_graph": "python-scheduler -> exactly-one-direct-local-cli",
+      "launcher_mode": "external_python_cli",
+      "includes_agy_in_pool": false,
+      "includes_agycli_in_pool": false,
+      "summary": "宿主机轻量 Python 调度壳直连本地 CLI（不在沙盒内嵌套拉子进程），候选池不含 agy/agycli"
+    }
+  ],
+  "review_dimensions_policy": {
+    "hard_coded": false,
+    "decided_by": "orchestrator_per_task",
+    "suggested_defaults": [
+      "architecture_integrity",
+      "runnability",
+      "contract_and_evidence_boundary"
+    ]
+  },
+  "blind_dispatch_policy": {
+    "thin_prompt_only": true,
+    "recommended_max_prompt_bytes": 1024,
+    "max_minimal_index_bytes": 4096,
+    "forbid_orchestrator_context_dump": true,
+    "forbid_prior_answer_spoiling": true,
+    "file_readable_agents": "path_pointer_only",
+    "sandbox_no_fs_agents": "minimal_required_index_only",
+    "template": "templates/blind_design_prompt.md"
+  },
+  "independent_audit_policy": {
+    "dispatch": "one_task_one_revision",
+    "session": "fresh_ephemeral",
+    "input": "read_only_index_with_sha256",
+    "transport": "stdin_once",
+    "in_flight_updates": false,
+    "automatic_retry": false,
+    "re_audit": [
+      "previous_review",
+      "diff"
+    ],
+    "output": "stdout_verdict_with_evidence",
+    "supported_output_modes": [
+      "codex_jsonl_to_blockers",
+      "codebuddy_json_to_blockers",
+      "auto_json_to_blockers"
+    ],
+    "metrics": [
+      "coverage",
+      "uncached_input_tokens",
+      "latency_ms"
+    ],
+    "template": "templates/independent_audit_prompt.md",
+    "cache_hit_rate": "diagnostic_only"
+  }
+}

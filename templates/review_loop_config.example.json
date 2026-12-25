@@ -1,0 +1,97 @@
+{
+  "schema": "maker-checker-loop/v2",
+  "max_rounds": 1,
+  "governance_mode": "enforced",
+  "model_selection_file": "contracts/model_selection_config.json",
+  "verify_cmd": [
+    "python",
+    "-I",
+    "_tools/verify_stage.py",
+    "--stage",
+    "all",
+    "--task",
+    "{{TASK_ID}}"
+  ],
+  "skill_selection_file": "review_loop/skill_selection.example.json",
+  "worker": {
+    "adapter_id": "codebuddy_primary",
+    "command": [
+      "codex",
+      "exec",
+      "-m",
+      "<approved-worker-model>",
+      "-c",
+      "approval_policy=\"never\"",
+      "--ephemeral",
+      "--sandbox",
+      "workspace-write",
+      "--no-subagents",
+      "--json",
+      "-"
+    ],
+    "env": {},
+    "required_skills": [
+      {
+        "name": "offline-icm-harness",
+        "path": "<human-selected-skill-path>"
+      }
+    ],
+    "project_skills": [
+      {
+        "name": "<human-selected-project-skill>",
+        "path": "<human-selected-skill-path>"
+      }
+    ],
+    "prompt": "Read the task definition and review_loop/review_blockers.md. Modify only the approved write scopes. Run the deterministic verifier when your changes are complete. Do not call another agent or use a proxy chain.",
+    "prompt_transport": "stdin"
+  },
+  "checker": {
+    "adapter_id": "codex_primary",
+    "command": [
+      "codex",
+      "exec",
+      "-m",
+      "<approved-checker-model>",
+      "-c",
+      "model_reasoning_effort=\"high\"",
+      "-c",
+      "approval_policy=\"never\"",
+      "--ephemeral",
+      "--sandbox",
+      "read-only",
+      "--no-subagents",
+      "-c",
+      "mcp_servers={}",
+      "--json",
+      "-"
+    ],
+    "env": {},
+    "required_skills": [
+      {
+        "name": "offline-icm-harness",
+        "path": "<human-selected-skill-path>"
+      }
+    ],
+    "project_skills": [
+      {
+        "name": "<human-selected-project-skill>",
+        "path": "<human-selected-skill-path>"
+      }
+    ],
+    "prompt_transport": "stdin",
+    "dispatch_mode": "independent_audit",
+    "session_resume": false,
+    "output_mode": "auto_json_to_blockers",
+    "usage_accounting": "per_turn",
+    "audit": {
+      "files": [
+        "decisions/active_spec.json",
+        "tasks.yaml"
+      ],
+      "checks": {
+        "CHK-01": "受控产物与任务契约一致，无越界写入",
+        "CHK-02": "边界条件、失败路径与证据链完整可复核"
+      }
+    }
+  }
+}

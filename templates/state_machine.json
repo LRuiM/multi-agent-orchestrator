@@ -1,0 +1,32 @@
+{
+  "schema": "workflow-design-state-machine/v2",
+  "states": [
+    "pending",
+    "authored",
+    "green",
+    "reviewed",
+    "accepted",
+    "red",
+    "changes_requested",
+    "halted"
+  ],
+  "transitions": [
+    {"from": "pending", "to": "authored", "event": "author_recorded"},
+    {"from": "authored", "to": "green", "event": "verify_cmd_exit_0_and_scope_ok"},
+    {"from": "authored", "to": "red", "event": "verify_cmd_failed_or_scope_violation"},
+    {"from": "red", "to": "authored", "event": "fix_and_resubmit_within_budget"},
+    {"from": "red", "to": "halted", "event": "budget_exhausted_or_irrecoverable_failure"},
+    {"from": "green", "to": "reviewed", "event": "independent_pass_review"},
+    {"from": "green", "to": "changes_requested", "event": "independent_fail_review"},
+    {"from": "changes_requested", "to": "authored", "event": "fix_and_resubmit_within_budget"},
+    {"from": "changes_requested", "to": "halted", "event": "budget_exhausted_or_irrecoverable_failure"},
+    {"from": "halted", "to": "authored", "event": "human_recovery_ruling"},
+    {"from": "reviewed", "to": "accepted", "event": "human_acceptance"},
+    {"from": "accepted", "to": "authored", "event": "accepted_artifact_changed"}
+  ],
+  "invariants": [
+    "accepted requires an independent pass review when require_review is true",
+    "halted requires explicit human intervention before continuation",
+    "a revision change invalidates prior review and acceptance"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "schema": "workflow-plan-approval/v1",
+  "project": "{{PROJECT_NAME}}",
+  "plan_path": "_orch/02_converge/FINAL_PLAN.md",
+  "plan_rev": 1,
+  "plan_sha256": "<sha256-of-FINAL_PLAN.md>",
+  "orchestration_mode": "{{ORCHESTRATION_MODE}}",
+  "human_approver": "<approver-name>",
+  "approved_at": "<ISO-8601-UTC>",
+  "notes": "Approval is bound strictly to plan_sha256; any edit to FINAL_PLAN.md requires a new approval record."
+}

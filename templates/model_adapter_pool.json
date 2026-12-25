@@ -1,0 +1,134 @@
+{
+  "schema": "model-adapter-pool/v2",
+  "execution_host": "antigravity",
+  "control_plane": {
+    "adapter_id": "host_control_plane",
+    "launcher": "terminal-orchestrator",
+    "call_policy": "Orchestrator launches approved worker and checker CLIs as direct one-hop child processes.",
+    "proxy_mode": "disabled"
+  },
+  "selection_policy": {
+    "mode": "human_project_config",
+    "project_config_path": "contracts/model_selection_config.json",
+    "registered_candidates_are_enabled_by_default": false,
+    "minimum_enabled_adapters": 1,
+    "selection_requires": [
+      "human approval",
+      "approval bound to canonical config_sha256",
+      "isolated probe report bound by SHA-256 before business stages"
+    ]
+  },
+  "routing_policy": {
+    "applies_to_modes": [
+      "option_a_agy_light_loop",
+      "option_b_agy_strong_audit"
+    ],
+    "call_graph": "agy-orchestrator -> exactly-one-direct-adapter",
+    "mode_c_override": {
+      "mode_id": "option_c_codex_pure_cli",
+      "label": "CODEX纯CLI",
+      "execution_host": "local_python_scheduler",
+      "call_graph": "python-scheduler -> exactly-one-direct-local-cli",
+      "launcher_mode": "external_python_cli",
+      "includes_agy_in_pool": false,
+      "includes_agycli_in_pool": false,
+      "allowed_clients": [
+        "codex",
+        "codebuddy"
+      ]
+    },
+    "allowed_clients": [
+      "codex",
+      "codebuddy"
+    ],
+    "forbidden_edges": [
+      {
+        "from": "codex",
+        "to": "agycli",
+        "reason": "avoid nested reverse-proxy or account-risk path"
+      }
+    ],
+    "forbidden_patterns": [
+      "codex->agycli",
+      "agycli",
+      "any-http-proxy-chain"
+    ],
+    "on_violation": "halt_without_retry",
+    "fallback": "return_to_human_selection"
+  },
+  "candidates": [
+    {
+      "adapter_id": "host_subagent",
+      "agent_fs_capability": "readable",
+      "client": "agy",
+      "model": "<host-default-or-approved-model>",
+      "host": "antigravity",
+      "transport": "agy_native_subagent",
+      "status": "candidate",
+      "reason": "Native host subagent (excluded automatically in option_c_codex_pure_cli)"
+    },
+    {
+      "adapter_id": "codex_primary",
+      "agent_fs_capability": "readable",
+      "client": "codex",
+      "model": "<approved-codex-model>",
+      "host": "local_cli",
+      "transport": "direct_cli",
+      "status": "probe_target",
+      "launcher": "codex",
+      "command": [
+        "codex",
+        "exec",
+        "-m",
+        "<approved-codex-model>",
+        "-c",
+        "model_reasoning_effort=\"high\"",
+        "-c",
+        "approval_policy=\"never\"",
+        "--ephemeral",
+        "--sandbox",
+        "read-only",
+        "--no-subagents",
+        "-c",
+        "mcp_servers={}",
+        "--json",
+        "-"
+      ]
+    },
+    {
+      "adapter_id": "codebuddy_primary",
+      "agent_fs_capability": "readable",
+      "client": "codebuddy",
+      "model": "<approved-codebuddy-model>",
+      "host": "local_cli",
+      "transport": "direct_cli",
+      "status": "probe_target",
+      "launcher": "codebuddy",
+      "command": [
+        "codebuddy",
+        "-p",
+        "--model",
+        "<approved-codebuddy-model>",
+        "--output-format",
+        "json",
+        "--no-session-persistence",
+        "--tools",
+        ""
+      ]
+    }
+  ],
+  "probe_output": {
+    "required_fields": [
+      "adapter_id",
+      "probe_revision",
+      "started_at",
+      "finished_at",
+      "exit_status",
+      "latency_ms",
+      "capability_summary",
+      "error_class",
+      "route_trace"
+    ],
+    "business_input_allowed": false
+  }
+}
